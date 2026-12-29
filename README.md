@@ -2,6 +2,10 @@
 
 Local-first job outreach workspace: import a list of jobs, fetch descriptions, match multiple resumes, generate personalized emails, review attachments and send individual messages through Gmail.
 
+## Live demo
+
+[Open the Give Job dashboard](https://sami210105.github.io/give-job/). The GitHub Pages demo uses fictional data and in-browser template drafting; it cannot upload real resumes, fetch jobs, run MiniLM, connect Gmail, or send emails. For the full app, follow the local setup below. Regenerate the static demo with `python build_pages_demo.py`.
+
 ## Quick start (Windows PowerShell)
 
 From this folder:
