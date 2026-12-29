@@ -1,0 +1,1 @@
+window.GIVE_JOB_GOOGLE_CLIENT_ID = "";

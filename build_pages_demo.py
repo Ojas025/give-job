@@ -6,7 +6,8 @@ html = (ROOT / "static/index.html").read_text(encoding="utf-8")
 css = (ROOT / "static/style.css").read_text(encoding="utf-8")
 app = (ROOT / "static/app.js").read_text(encoding="utf-8")
 mock = r"""
-const profile={name:'Demo Candidate',intro:'Computer engineering student interested in building reliable software and AI applications.',github:'',portfolio:''};
+let signedIn=false;
+const profile={name:'',intro:'',github:'',portfolio:''};
 const resumes=[
  {id:1,label:'AI / ML',filename:'sample-ai.pdf',text_length:1500,skills:['python','rag','pytorch','fastapi','embeddings','sql']},
  {id:2,label:'Software Engineering',filename:'sample-sde.pdf',text_length:1320,skills:['javascript','react','typescript','sql','fastapi','testing']}
@@ -23,7 +24,7 @@ const samples=[
  {url:'https://example.com/careers/sde',email:'engineering@example.com',company:'Example Software',title:'Software Engineering Intern',description:'Build React and TypeScript interfaces, SQL APIs and automated testing.'},
  {url:'https://example.com/careers/data',email:'data@example.com',company:'Example Data',title:'Data Engineering Intern',description:'Develop Python and SQL pipelines with automated testing.'}
 ];
-samples.slice(0,2).forEach(addDemo);
+
 function rankDemo(j){
  const words=j.description.toLowerCase().match(/[a-z]+/g)||[];
  const keywords=[...new Set(resumes.flatMap(r=>r.skills))].filter(s=>words.includes(s));
@@ -31,6 +32,7 @@ function rankDemo(j){
 }
 const clone=x=>JSON.parse(JSON.stringify(x));
 async function demoApi(path,method='GET',data={}){
+ if(!signedIn)throw Error('Sign in with Google first.');
  if(path==='/api/state')return clone({profile,resumes,jobs,gmail_connected:false,gmail_configured:false,ai_provider:'semantic',ai_configured:false});
  if(path==='/api/profile'&&method==='PUT'){Object.assign(profile,data);return {ok:true};}
  if(path==='/api/jobs'&&method==='POST')return {added:addDemo(data)?1:0};
@@ -75,9 +77,20 @@ app = app.replace("Add your own Google OAuth credentials to .env and restart the
 app = app.replace("Install the optional local AI dependencies to enable MiniLM.", "This demo uses simple keyword matching. The local app supports offline MiniLM.")
 app = app.replace("Gmail disconnected", "Demo mode").replace("Connect Gmail", "Gmail (local only)")
 app = app.replace("Import jobs", "Import samples")
-html = html.replace('<link rel="stylesheet" href="/static/style.css">',f'<style>{css}\n.demo-banner{{background:#e8f1e8;border:1px solid #b9d3bf;color:#174b30;padding:12px 18px;border-radius:10px;margin:16px 24px 0;font-size:13px;line-height:1.5}}.demo-banner a{{color:#174b30;font-weight:700;text-decoration:underline}}@media(max-width:640px){{.demo-banner{{margin:12px}}}}</style>')
-html = html.replace('<section id="mainContent">','<div class="demo-banner"><strong>Interactive demo</strong> · Fictional data, in-browser only. No Gmail, real PDF uploads, live scraping or model inference. Changes reset on reload. <a href="https://github.com/Sami210105/give-job#quick-start-windows-powershell">Run the full app locally</a>.</div><section id="mainContent">')
-html = html.replace('<script src="/static/app.js" defer></script>',f'<script>{mock}\n{app}</script>')
+app = app.replace("refresh().catch(e=>notify(e.message,true));", "")
+app = app.replace("Your next opportunity starts here", "Start your job search").replace("Import a spreadsheet of job links and recruiter emails, or add your first application manually.", "Import fictional samples or add a job manually to explore the workflow.")
+app = app.replace("+ Import job list", "+ Import samples")
+app = app.replace("Demo mode", "Signed in with Google")
+auth = (ROOT / "pages_auth.js").read_text(encoding="utf-8-sig")
+login_css = "\n[hidden]{display:none!important}.login-gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f7f2}.login-card{width:min(100%,430px);background:white;border:1px solid #dce5dc;border-radius:20px;padding:44px 36px;box-shadow:0 12px 48px #174b3010}.login-card h1{font-size:32px;margin:30px 0 10px;line-height:1.15}.login-card p{color:#64736a;line-height:1.65;font-size:14px}.login-card button{margin:24px 0 4px;width:100%;display:flex;justify-content:center;align-items:center;gap:12px;font-size:15px;padding:14px}.google-mark{font-weight:800;font-size:19px;color:#4285f4}.login-error{min-height:22px;font-size:13px!important;color:#8e3930!important}.login-help{border-top:1px solid #e2e9e4;padding-top:17px;margin-top:24px}.login-help a{font-weight:700;color:#245c47;text-decoration:underline}.account-actions{display:flex;align-items:center;gap:10px}.account-email{font-size:12px;color:#64736a;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:600px){.account-email{display:none}.login-card{padding:32px 24px}}"
+login_body = '''<section id="loginGate" class="login-gate"><div class="login-card"><div class="brand"><span class="brand-mark">↗</span><div>Give Job<small>JOB OUTREACH</small></div></div><h1>Welcome to Give Job</h1><p>Sign in with your Google account to open your job outreach workspace.</p><button class="secondary" id="googleLogin" type="button"><span class="google-mark">G</span> Continue with Google</button><p id="loginMessage" role="status" class="login-error" aria-live="polite"></p><div class="login-help"><p>We only request basic Google profile information. Your Gmail inbox and sending permissions are not requested.</p><p>Try the hosted workspace, or <a href="https://github.com/Sami210105/give-job#quick-start-windows-powershell">run the full app locally</a>.</p></div></div></section>'''
+html = html.replace('<body><div class="shell">','<body>'+login_body+'<div class="shell" hidden>')
+html = html.replace('</header><section id="mainContent">','</header><section id="mainContent">')
+html = html.replace('<button class="secondary connect" id="topConnect">Connect Gmail</button>', '<div class="account-actions"><span class="account-email" id="signedInEmail"></span><button class="secondary connect" id="topConnect">Gmail (local only)</button><button class="secondary" id="signOut">Sign out</button></div>')
+
+html = html.replace('<link rel="stylesheet" href="/static/style.css">',f'<style>{css}\n.demo-banner{{background:#e8f1e8;border:1px solid #b9d3bf;color:#174b30;padding:12px 18px;border-radius:10px;margin:16px 24px 0;font-size:13px;line-height:1.5}}.demo-banner a{{color:#174b30;font-weight:700;text-decoration:underline}}@media(max-width:640px){{.demo-banner{{margin:12px}}}}{login_css}</style>')
+html = html.replace('<section id="mainContent">','<div class="demo-banner"><strong>Interactive demo</strong> · Your Google identity is used for this browser session. Sample resumes and local template drafting; no real Gmail delivery, PDF parsing, scraping or MiniLM. Changes reset when you sign out or reload. <a href="https://github.com/Sami210105/give-job#quick-start-windows-powershell">Run the full app locally</a>.</div><section id="mainContent">')
+html = html.replace('<script src="/static/app.js" defer></script>',f'<script src="./auth-config.js"></script><script src="https://accounts.google.com/gsi/client" async defer></script><script>{mock}\n{app}\n{auth}</script>')
 output=ROOT/"docs/index.html"
 output.parent.mkdir(exist_ok=True)
 output.write_text(html,encoding="utf-8")

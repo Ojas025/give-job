@@ -2,9 +2,19 @@
 
 Local-first job outreach workspace: import a list of jobs, fetch descriptions, match multiple resumes, generate personalized emails, review attachments and send individual messages through Gmail.
 
-## Live demo
+## Hosted workspace with Google sign-in
 
-[Open the Give Job dashboard](https://sami210105.github.io/give-job/). The GitHub Pages demo uses fictional data and in-browser template drafting; it cannot upload real resumes, fetch jobs, run MiniLM, connect Gmail, or send emails. For the full app, follow the local setup below. Regenerate the static demo with `python build_pages_demo.py`.
+The public dashboard runs on GitHub Pages. It uses basic Google account sign-in to identify the visitor during the current browser session (no Gmail access, no token storage). Jobs and drafts start empty and are not persisted across reloads. Users can explicitly import fictional sample jobs. The underlying page is public and the browser gate is not a server-side authorization boundary. Real resume parsing, MiniLM, job extraction, Gmail sending and secure cross-device accounts require a backend.
+
+### Configure the public Google OAuth client
+
+1. Create a separate **Web application** OAuth client in Google Cloud Console, with basic identity scopes only.
+2. Add the exact authorized JavaScript origin `https://sami210105.github.io` (without the repository path).
+3. Put the public client ID into `docs/auth-config.js`. Never put a client secret, API key, or refresh token in the static site.
+4. Run `python build_pages_demo.py` and publish the `docs/` folder with GitHub Pages.
+5. Test Google sign-in, profile identity, sign-out, and expiry with an allowed account. If the Google OAuth project is in testing, check its audience configuration before sharing.
+
+Run `node tests/test_pages_auth.cjs` for mocked provider session tests.
 
 ## Quick start (Windows PowerShell)
 
